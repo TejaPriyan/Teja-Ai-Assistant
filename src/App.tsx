@@ -500,9 +500,21 @@ function AppContent() {
         </div>
       )}
 
-      {/* Version */}
-      <div className="absolute bottom-4 right-4 text-[10px] font-mono text-gray-500 tracking-widest z-10">
-        TEJA AI · v2.0.0
+      {/* Version and Support */}
+      <div className="absolute bottom-4 right-4 flex items-center gap-3 z-10 pointer-events-auto">
+        <a
+          href="https://www.buymeacoffee.com/TejaPriyan"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[11px] font-mono tracking-wider text-cyan-300 hover:text-white bg-cyan-950/70 hover:bg-cyan-900 border border-cyan-400/40 hover:border-cyan-300 px-3 py-1 rounded-full transition-all flex items-center gap-1.5 shadow-sm shadow-cyan-500/20"
+          title="Support TejaPriyan"
+        >
+          <span>🍕</span>
+          <span>Buy me a pizza</span>
+        </a>
+        <div className="text-[10px] font-mono text-gray-500 tracking-widest hidden sm:inline">
+          TEJA AI · v2.0.0
+        </div>
       </div>
     </div>
   );
