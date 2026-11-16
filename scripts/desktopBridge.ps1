@@ -524,7 +524,7 @@ if ($Action -eq "launch_and_type") {
     $windows = [DesktopBridge]::ListWindows()
     $found = $false
     foreach ($w in $windows) {
-        if ($w.Title -match $Target) {
+        if ($w.Title -match [regex]::Escape($Target)) {
             $found = $true
             break
         }

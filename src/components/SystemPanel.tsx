@@ -9,16 +9,22 @@ function useSystemStats() {
     let lastTime = performance.now();
     let frames = 0;
     let fps = 60;
+    let rafId = 0;
+
+    const tick = () => {
+      frames++;
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
 
     const interval = setInterval(() => {
-      // Simple synthetic stats
-      const ramUsed = mem ? Math.round((mem.usedJSHeapSize / mem.jsHeapSizeLimit) * 100) : 20 + Math.random() * 15;
-      const cpuLoad = Math.round(10 + Math.random() * 25);
+      const ramUsed = mem ? Math.round((mem.usedJSHeapSize / mem.jsHeapSizeLimit) * 100) : 25;
+      const cpuLoad = Math.min(100, Math.max(5, Math.round(15 + Math.max(0, 60 - fps))));
 
-      frames++;
       const now = performance.now();
-      if (now - lastTime >= 1000) {
-        fps = frames;
+      const elapsed = (now - lastTime) / 1000;
+      if (elapsed >= 0.5) {
+        fps = Math.round(frames / elapsed);
         frames = 0;
         lastTime = now;
       }
@@ -26,7 +32,10 @@ function useSystemStats() {
       setStats({ cpu: cpuLoad, ram: ramUsed, fps });
     }, 1000);
 
-    return () => clearInterval(interval);
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearInterval(interval);
+    };
   }, []);
 
   return stats;

@@ -499,6 +499,13 @@ export async function executeTool(
       }
 
       case 'start_live_screen': {
+        if (!settings.privacy.screenCaptureEnabled) {
+          return {
+            success: false,
+            message: 'Screen capture is disabled in Privacy Settings.',
+            speechResponse: 'Screen capture is currently disabled in Privacy Settings.',
+          };
+        }
         const res = await screenCapture.startLiveStream();
         if (res.stream) {
           onLiveScreenToggle?.(true);
@@ -516,6 +523,13 @@ export async function executeTool(
       }
 
       case 'capture_screen': {
+        if (!settings.privacy.screenCaptureEnabled) {
+          return {
+            success: false,
+            message: 'Screen capture is disabled in Privacy Settings.',
+            speechResponse: 'Screen capture is currently disabled in Privacy Settings.',
+          };
+        }
         const question = tool.parameters.question || '';
         const capture = await screenCapture.captureScreenFrame();
         if (!capture.imageBase64) {
@@ -631,6 +645,13 @@ export async function executeTool(
       // =============================================
 
       case 'analyze_and_click': {
+        if (!settings.privacy.screenCaptureEnabled) {
+          return {
+            success: false,
+            message: 'Screen capture is disabled in Privacy Settings.',
+            speechResponse: 'Screen capture is currently disabled in Privacy Settings.',
+          };
+        }
         const elementDesc = tool.parameters.element_description || '';
         const clickType = (tool.parameters.click_type || 'left').toLowerCase();
         if (!elementDesc) return { success: false, message: 'No element description provided' };

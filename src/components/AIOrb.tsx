@@ -35,6 +35,8 @@ export function AIOrb() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animFrameRef = useRef<number>(0);
   const timeRef = useRef(0);
+  const voiceLevelRef = useRef(voiceLevel);
+  voiceLevelRef.current = voiceLevel;
 
   const colors = STATE_COLORS[assistantState] || STATE_COLORS.idle;
   const dotCount = 100;
@@ -120,10 +122,11 @@ export function AIOrb() {
 
         if (assistantState === 'listening' || assistantState === 'speaking') {
           // Voice-reactive: dots expand/contract with voice level
-          const voiceScale = 1 + voiceLevel * 0.4;
+          const vl = voiceLevelRef.current;
+          const voiceScale = 1 + vl * 0.4;
           // Sinusoidal wave propagation
           const wavePhase = (i * 0.08) + t * 3;
-          const wave = Math.sin(wavePhase) * voiceLevel * 12;
+          const wave = Math.sin(wavePhase) * vl * 12;
           const normalLen = Math.sqrt(x * x + y * y + z * z) || 1;
           deformX = (x / normalLen) * wave;
           deformY = (y / normalLen) * wave;
@@ -197,7 +200,7 @@ export function AIOrb() {
     return () => {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     };
-  }, [assistantState, voiceLevel, spherePoints, colors]);
+  }, [assistantState, spherePoints, colors]);
 
   return (
     <div className="relative flex items-center justify-center" style={{ width: 420, height: 420 }}>

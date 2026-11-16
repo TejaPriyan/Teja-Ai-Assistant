@@ -564,7 +564,9 @@ function detectFallbackIntent(query: string): ToolCall | null {
 
   // 8. Open file and type this
   // e.g. "open that file and type hello world", "type hello in test.txt", "open file and type ..."
-  const fileTypeMatch = q.match(/(?:open\s+(?:that\s+)?file\s+(?:and\s+)?type\s+|type\s+)(.+?)(?:\s+in\s+([a-z0-9_.-]+\.[a-z0-9]+))?$/i);
+  const fileTypeMatch =
+    q.match(/(?:open\s+(?:that\s+)?file\s+(?:and\s+)?type\s+)(.+?)(?:\s+in\s+([a-z0-9_.-]+\.[a-z0-9]+))?$/i) ||
+    q.match(/^type\s+(.+?)\s+in\s+([a-z0-9_.-]+\.[a-z0-9]+)$/i);
   if (fileTypeMatch) {
     const textToType = fileTypeMatch[1].trim();
     const fileName = fileTypeMatch[2] ? fileTypeMatch[2].trim() : 'teja_notes.txt';
@@ -774,6 +776,18 @@ export async function getAIResponse(
     return {
       text: responseText,
       tool: directIntent,
+    };
+  }
+
+  if (!settings.privacy.cloudAIEnabled || settings.ai.provider === 'local') {
+    if (directIntent) {
+      return {
+        text: `Executing command locally.`,
+        tool: directIntent,
+      };
+    }
+    return {
+      text: 'Cloud AI is disabled in Privacy/Provider settings. Enable Cloud AI in Settings for conversational responses.',
     };
   }
 

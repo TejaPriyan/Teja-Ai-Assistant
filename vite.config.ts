@@ -6,13 +6,34 @@ import path from "path";
 import os from "os";
 
 function systemBridgePlugin() {
+  const isLoopbackBridgeRequest = (req: any, res: any): boolean => {
+    const remote = String(req.socket?.remoteAddress || "");
+    const isLocalAddr =
+      remote === "127.0.0.1" ||
+      remote === "::1" ||
+      remote === "::ffff:127.0.0.1";
+    const origin = String(req.headers?.origin || "");
+    const originOk =
+      !origin ||
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin) ||
+      /^tauri:\/\/localhost$/i.test(origin);
+    if (!isLocalAddr || !originOk) {
+      res.statusCode = 403;
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ success: false, error: "Forbidden: local bridge only" }));
+      return false;
+    }
+    return true;
+  };
+
   return {
     name: "teja-system-bridge",
     configureServer(server: any) {
       const bridgeScript = path.resolve(__dirname, "scripts", "desktopBridge.ps1");
 
       // 1. GET /api/system/apps - Lists live open applications on user desktop
-      server.middlewares.use("/api/system/apps", (_req: any, res: any) => {
+      server.middlewares.use("/api/system/apps", (req: any, res: any) => {
+        if (!isLoopbackBridgeRequest(req, res)) return;
         const ps = spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", bridgeScript, "-Action", "list"]);
         let out = "";
         ps.stdout.on("data", (d: any) => (out += d));
@@ -30,6 +51,7 @@ function systemBridgePlugin() {
 
       // 2. POST /api/system/control - Focus, close, minimize, maximize, or type into any app
       server.middlewares.use("/api/system/control", (req: any, res: any) => {
+        if (!isLoopbackBridgeRequest(req, res)) return;
         if (req.method !== "POST") return res.end();
         let body = "";
         req.on("data", (c: any) => (body += c));
@@ -79,6 +101,7 @@ function systemBridgePlugin() {
 
       // 3. POST /api/system/launch - Launch and optionally type into desktop apps
       server.middlewares.use("/api/system/launch", (req: any, res: any) => {
+        if (!isLoopbackBridgeRequest(req, res)) return;
         if (req.method !== "POST") return res.end();
         let body = "";
         req.on("data", (c: any) => (body += c));
@@ -126,6 +149,13 @@ function systemBridgePlugin() {
               targetTitle = aliasMap[lower].desktopTitle || app;
               if (aliasMap[lower].defaultArgs && (!args || args.length === 0)) {
                 execArgs = aliasMap[lower].defaultArgs;
+              }
+            } else {
+              const allowedExe = new Set(["calc.exe", "explorer.exe", "notepad.exe", "taskmgr.exe", "cmd.exe", "code", "start chrome", "start ms-settings:", "paint", "spotify"]);
+              if (!allowedExe.has(lower)) {
+                res.statusCode = 403;
+                res.setHeader("Content-Type", "application/json");
+                return res.end(JSON.stringify({ success: false, error: "Application not in local bridge allowlist" }));
               }
             }
 
@@ -189,6 +219,7 @@ function systemBridgePlugin() {
 
       // 4. POST /api/system/paint/draw - Draw in MS Paint
       server.middlewares.use("/api/system/paint/draw", (req: any, res: any) => {
+        if (!isLoopbackBridgeRequest(req, res)) return;
         if (req.method !== "POST") return res.end();
         let body = "";
         req.on("data", (c: any) => (body += c));
@@ -221,18 +252,25 @@ function systemBridgePlugin() {
       });
 
       server.middlewares.use("/api/system/file", (req: any, res: any) => {
+        if (!isLoopbackBridgeRequest(req, res)) return;
         if (req.method !== "POST") return res.end();
         let body = "";
         req.on("data", (c: any) => (body += c));
         req.on("end", () => {
           try {
             const { action, filename, content, targetPath } = JSON.parse(body || "{}");
-            const userHome = os.homedir();
+            const userHome = path.resolve(os.homedir());
             const defaultDir = path.join(userHome, "Desktop");
 
             if (action === "write_and_open") {
-              const baseName = filename || "teja_notes.txt";
+              const baseName = path.basename(filename || "teja_notes.txt");
               const fullPath = targetPath ? path.resolve(targetPath) : path.join(defaultDir, baseName);
+              const relHome = path.relative(userHome, fullPath);
+              if (relHome.startsWith("..") || path.isAbsolute(relHome)) {
+                res.statusCode = 403;
+                res.setHeader("Content-Type", "application/json");
+                return res.end(JSON.stringify({ success: false, error: "File writes are restricted to user home directory" }));
+              }
 
               const dir = path.dirname(fullPath);
               if (!fs.existsSync(dir)) {
@@ -282,6 +320,7 @@ function systemBridgePlugin() {
       });
 
       server.middlewares.use("/api/system/vscode", (req: any, res: any) => {
+        if (!isLoopbackBridgeRequest(req, res)) return;
         if (req.method !== "POST") return res.end();
         let body = "";
         req.on("data", (c: any) => (body += c));
@@ -336,6 +375,7 @@ function systemBridgePlugin() {
       // MOUSE CONTROL API
       // =============================================
       server.middlewares.use("/api/system/mouse", (req: any, res: any) => {
+        if (!isLoopbackBridgeRequest(req, res)) return;
         if (req.method !== "POST") return res.end();
         let body = "";
         req.on("data", (c: any) => (body += c));
@@ -391,6 +431,7 @@ function systemBridgePlugin() {
       // KEYBOARD CONTROL API
       // =============================================
       server.middlewares.use("/api/system/keyboard", (req: any, res: any) => {
+        if (!isLoopbackBridgeRequest(req, res)) return;
         if (req.method !== "POST") return res.end();
         let body = "";
         req.on("data", (c: any) => (body += c));
@@ -445,13 +486,11 @@ export default defineConfig({
   server: {
     port: 1420,
     strictPort: true,
-    host: "0.0.0.0",
-    allowedHosts: true,
+    host: "127.0.0.1",
   },
   preview: {
     port: 1420,
-    host: "0.0.0.0",
-    allowedHosts: true,
+    host: "127.0.0.1",
   },
   envPrefix: ["VITE_", "TAURI_"],
   build: {

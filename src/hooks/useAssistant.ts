@@ -578,7 +578,7 @@ export function useAssistant() {
 /** Get human-readable description of what an action is doing */
 function getActionDescription(tool: ToolCall): string {
   switch (tool.name) {
-    case 'open_application': return `Opening ${tool.parameters.name || tool.parameters.application || 'app'}...`;
+    case 'open_application': return `Opening ${tool.parameters.app_name || tool.parameters.name || tool.parameters.application || 'app'}...`;
     case 'open_website': return `Opening ${tool.parameters.name || tool.parameters.url || 'website'}...`;
     case 'open_file': return `Opening file...`;
     case 'youtube_search': return `Searching YouTube...`;
