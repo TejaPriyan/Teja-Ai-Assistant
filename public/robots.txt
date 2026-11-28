@@ -1,0 +1,23 @@
+# TEJA AI robots.txt
+# Live App: https://tejaassistant.vercel.app/
+# AI Documentation: https://tejaassistant.vercel.app/llms.txt
+
+User-agent: *
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://tejaassistant.vercel.app/sitemap.xml
